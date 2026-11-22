@@ -490,7 +490,11 @@
           return;
         }
         var msg = res.body.ok_count + ' OK';
-        if (res.body.failed_count) msg += ', ' + res.body.failed_count + ' FAIL';
+        if (res.body.failed_count) {
+          msg += ', ' + res.body.failed_count + ' FAIL';
+          var first = (res.body.failed && res.body.failed[0] && res.body.failed[0].error) || '';
+          if (first) msg += ' — ' + first;
+        }
         toast(action + ': ' + msg, res.body.failed_count ? 'fail' : 'ok');
         setTimeout(refresh, 1200);
         setTimeout(refresh, 3500);
