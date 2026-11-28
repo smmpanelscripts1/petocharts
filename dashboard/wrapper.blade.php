@@ -368,18 +368,32 @@
       a.style.paddingRight = (POWER_W + 16) + 'px';
       a.style.marginLeft = '';
       a.style.marginRight = '';
+      a.style.marginTop = '';
     });
+
+    // PRM Organizer: keep stats/select-all on a dedicated anchor so egg headers
+    // are not crushed by marginTop on the first server card.
+    var anchor = document.getElementById('prm-org-stats-anchor');
+    if (anchor) {
+      anchor.style.height = '0px';
+      anchor.style.margin = '0';
+      anchor.style.padding = '0';
+      anchor.style.width = '100%';
+      anchor.style.display = 'block';
+    }
 
     var statsH = 0;
     if (list.length && statsBox) {
       statsBox.style.display = 'grid';
       statsBox.style.visibility = 'hidden';
-      var probe = list[0].getBoundingClientRect();
-      if (probe.width >= 40) statsBox.style.width = Math.round(probe.width) + 'px';
+      var widthProbe = list[0].getBoundingClientRect();
+      if (widthProbe.width >= 40) statsBox.style.width = Math.round(widthProbe.width) + 'px';
       statsH = statsBox.offsetHeight || 130;
-      list.forEach(function (a, i) {
-        a.style.marginTop = i === 0 ? (statsH + 48) + 'px' : '';
-      });
+      if (anchor) {
+        anchor.style.height = (statsH + 44) + 'px';
+      } else {
+        list[0].style.marginTop = (statsH + 48) + 'px';
+      }
     }
 
     list.forEach(function (a) {
@@ -402,20 +416,28 @@
     });
 
     if (list.length && statsBox && statsH) {
-      var r0 = list[0].getBoundingClientRect();
+      var ref = anchor || list[0];
+      var r0 = ref.getBoundingClientRect();
+      var rowW = list[0].getBoundingClientRect().width || r0.width;
       statsBox.style.left = Math.round(r0.left) + 'px';
-      statsBox.style.width = Math.round(r0.width) + 'px';
-      statsBox.style.top = Math.round(r0.top - statsH - 40) + 'px';
+      statsBox.style.width = Math.round(rowW) + 'px';
+      statsBox.style.top = Math.round(anchor ? (r0.top + 6) : (r0.top - statsH - 40)) + 'px';
       statsBox.style.visibility = 'visible';
     } else if (statsBox) {
       statsBox.style.display = 'none';
     }
 
     if (allWrap && list.length) {
-      var first = list[0].getBoundingClientRect();
       allWrap.style.display = 'flex';
-      allWrap.style.left = Math.round(first.left) + 'px';
-      allWrap.style.top = Math.round(Math.max(8, first.top - 30)) + 'px';
+      if (anchor && statsH) {
+        var ar = anchor.getBoundingClientRect();
+        allWrap.style.left = Math.round(ar.left) + 'px';
+        allWrap.style.top = Math.round(ar.top + statsH + 10) + 'px';
+      } else {
+        var first = list[0].getBoundingClientRect();
+        allWrap.style.left = Math.round(first.left) + 'px';
+        allWrap.style.top = Math.round(Math.max(8, first.top - 30)) + 'px';
+      }
     } else if (allWrap) {
       allWrap.style.display = 'none';
     }
