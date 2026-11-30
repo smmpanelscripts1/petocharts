@@ -27,7 +27,7 @@
   </style>
   <div id="petocharts-admin-root" class="petocharts-admin-root" style="display:none;">
     <div class="petocharts-toolbar">
-      <p class="petocharts-toolbar__hint">Anlık Wings kullanımı. Geriye dönük analiz için raporu aç.</p>
+      <p class="petocharts-toolbar__hint">Anlık kaynak kullanımını gösterir.</p>
       <a class="btn btn-primary" href="/admin/extensions/petocharts">Rapor</a>
     </div>
     <div class="petocharts-stats">

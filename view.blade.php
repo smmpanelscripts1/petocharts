@@ -13,11 +13,10 @@
       </div>
       <div class="box-body">
         <p class="text-muted" style="margin-top:0">
-          Overview açıkken Wings anlık kullanımı dakikada bir kaydedilir. Kayıtlar 7 gün tutulur.
-          Tepeler, ortalamalar ve günlük özet, kota artışı veya sunucu taşıması için referanstır.
+          Kaynak kullanımı özeti. Kayıtlar 7 gün tutulur.
         </p>
         <p id="petocharts-report-empty" class="text-muted" style="display:none">
-          Henüz yeterli örnek yok. Admin → Overview sayfasını bir süre açık tut; ilk dakikadan sonra grafik dolmaya başlar.
+          Henüz yeterli veri yok. Overview sayfasını bir süre açık tutun.
         </p>
         <div class="row" id="petocharts-kpis">
           <div class="col-sm-4">
