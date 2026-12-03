@@ -17,11 +17,12 @@
     margin: 0;
   }
   .pc-dash-all {
-    position: fixed;
-    z-index: 41;
+    position: static;
+    z-index: auto;
     display: none;
     align-items: center;
     gap: 8px;
+    margin: 10px 0 4px;
     color: #9ca3af;
     font-size: 12px;
     font-weight: 600;
@@ -117,11 +118,14 @@
   .pc-dash-modal__cancel { background: #334155; color: #e2e8f0; }
   .pc-dash-modal__ok { background: #dd4b39; color: #fff; }
   .pc-user-stats {
-    position: fixed;
-    z-index: 35;
+    position: static;
+    z-index: auto;
     display: none;
+    width: 100%;
+    box-sizing: border-box;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
+    margin: 0 0 4px;
     pointer-events: none;
   }
   @@media (max-width: 991px) { .pc-user-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -336,11 +340,44 @@
     node.style.height = Math.round(height) + 'px';
   }
 
+  function clearFlowStyles(node) {
+    if (!node) return;
+    node.style.left = '';
+    node.style.top = '';
+    node.style.width = '';
+    node.style.height = '';
+    node.style.position = '';
+    node.style.visibility = '';
+  }
+
+  function mountInFlow(anchor, statsBox) {
+    if (!anchor) return false;
+    anchor.style.margin = '0';
+    anchor.style.padding = '0';
+    anchor.style.width = '100%';
+    anchor.style.height = 'auto';
+    anchor.style.display = 'block';
+    anchor.style.overflowAnchor = 'none';
+    anchor.style.pointerEvents = 'auto';
+
+    if (statsBox && statsBox.parentElement !== anchor) {
+      anchor.insertBefore(statsBox, anchor.firstChild);
+    }
+    if (allWrap) {
+      if (allWrap.parentElement !== anchor) anchor.appendChild(allWrap);
+      else if (statsBox && allWrap.previousElementSibling !== statsBox) {
+        anchor.insertBefore(allWrap, statsBox.nextSibling);
+      }
+    }
+    return true;
+  }
+
   function place() {
     var show = onDash();
     var list = cards();
     var seen = {};
     var statsBox = document.getElementById('pc-user-stats');
+    var anchor = document.getElementById('prm-org-stats-anchor');
 
     if (!show) {
       Array.prototype.forEach.call(document.querySelectorAll('.pc-dash-check, .pc-dash-power'), function (node) {
@@ -354,8 +391,16 @@
         a.style.marginTop = '';
         a.removeAttribute('data-pc-dash');
       });
-      if (allWrap) allWrap.style.display = 'none';
-      if (statsBox) statsBox.style.display = 'none';
+      if (allWrap) {
+        clearFlowStyles(allWrap);
+        allWrap.style.display = 'none';
+        if (allWrap.parentElement !== document.body) document.body.appendChild(allWrap);
+      }
+      if (statsBox) {
+        clearFlowStyles(statsBox);
+        statsBox.style.display = 'none';
+        if (statsBox.parentElement !== document.body) document.body.appendChild(statsBox);
+      }
       updateBulk();
       return;
     }
@@ -371,37 +416,50 @@
       a.style.marginTop = '';
     });
 
-    // PRM Organizer: keep stats/select-all on a dedicated anchor so egg headers
-    // are not crushed by marginTop on the first server card.
-    var anchor = document.getElementById('prm-org-stats-anchor');
-    if (anchor) {
-      anchor.style.height = '0px';
-      anchor.style.margin = '0';
-      anchor.style.padding = '0';
-      anchor.style.width = '100%';
-      anchor.style.display = 'block';
-    }
+    // Prefer document flow inside organizer anchor — fixed overlay was covering
+    // egg headers / cards while scrolling.
+    var inFlow = mountInFlow(anchor, statsBox);
 
-    var statsH = 0;
     if (list.length && statsBox) {
+      clearFlowStyles(statsBox);
       statsBox.style.display = 'grid';
-      statsBox.style.visibility = 'hidden';
-      var widthProbe = list[0].getBoundingClientRect();
-      if (widthProbe.width >= 40) statsBox.style.width = Math.round(widthProbe.width) + 'px';
-      statsH = statsBox.offsetHeight || 130;
-      if (anchor) {
-        anchor.style.height = (statsH + 44) + 'px';
-      } else {
+      statsBox.style.width = '100%';
+      if (!inFlow) {
+        // Fallback without organizer: keep a top margin on the first card.
+        var statsH = statsBox.offsetHeight || 130;
         list[0].style.marginTop = (statsH + 48) + 'px';
+        var first = list[0].getBoundingClientRect();
+        statsBox.style.position = 'fixed';
+        statsBox.style.left = Math.round(first.left) + 'px';
+        statsBox.style.width = Math.round(first.width) + 'px';
+        statsBox.style.top = Math.round(first.top - statsH - 40) + 'px';
+        statsBox.style.zIndex = '35';
       }
+    } else if (statsBox) {
+      statsBox.style.display = 'none';
     }
 
+    if (allWrap && list.length) {
+      clearFlowStyles(allWrap);
+      allWrap.style.display = 'flex';
+      if (!inFlow) {
+        var row = list[0].getBoundingClientRect();
+        allWrap.style.position = 'fixed';
+        allWrap.style.left = Math.round(row.left) + 'px';
+        allWrap.style.top = Math.round(Math.max(8, row.top - 30)) + 'px';
+        allWrap.style.zIndex = '41';
+      }
+    } else if (allWrap) {
+      allWrap.style.display = 'none';
+    }
+
+    var viewH = window.innerHeight || 0;
     list.forEach(function (a) {
       var id = identifier(a);
       if (!id) return;
       seen[id] = true;
       var r = a.getBoundingClientRect();
-      if (r.width < 40 || r.height < 20) {
+      if (r.width < 40 || r.height < 20 || r.bottom < -20 || r.top > viewH + 20) {
         boxFor(id).style.display = 'none';
         powerFor(id).style.display = 'none';
         return;
@@ -414,33 +472,6 @@
       var id = node.id.replace('pc-check-', '').replace('pc-power-', '');
       if (!seen[id]) node.style.display = 'none';
     });
-
-    if (list.length && statsBox && statsH) {
-      var ref = anchor || list[0];
-      var r0 = ref.getBoundingClientRect();
-      var rowW = list[0].getBoundingClientRect().width || r0.width;
-      statsBox.style.left = Math.round(r0.left) + 'px';
-      statsBox.style.width = Math.round(rowW) + 'px';
-      statsBox.style.top = Math.round(anchor ? (r0.top + 6) : (r0.top - statsH - 40)) + 'px';
-      statsBox.style.visibility = 'visible';
-    } else if (statsBox) {
-      statsBox.style.display = 'none';
-    }
-
-    if (allWrap && list.length) {
-      allWrap.style.display = 'flex';
-      if (anchor && statsH) {
-        var ar = anchor.getBoundingClientRect();
-        allWrap.style.left = Math.round(ar.left) + 'px';
-        allWrap.style.top = Math.round(ar.top + statsH + 10) + 'px';
-      } else {
-        var first = list[0].getBoundingClientRect();
-        allWrap.style.left = Math.round(first.left) + 'px';
-        allWrap.style.top = Math.round(Math.max(8, first.top - 30)) + 'px';
-      }
-    } else if (allWrap) {
-      allWrap.style.display = 'none';
-    }
 
     updateBulk();
   }
