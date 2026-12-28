@@ -3,7 +3,7 @@ info:
   identifier: "petocharts"
   description: "Admin charts, 7 günlük kaynak raporu, client dashboard ve Admin Servers power/bulk."
   flags: ""
-  version: "1.8.2"
+  version: "1.9.0"
   target: "beta-2026-08"
   author: "Peto"
   icon: "icon.jpg"
@@ -29,7 +29,7 @@ requests:
   views: ""
   app: ""
   routers:
-    application: ""
+    application: "routes/application.php"
     client: ""
     web: "routes/web.php"
 
